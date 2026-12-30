@@ -1,0 +1,10 @@
+.DS_Store
+.build/
+nodither
+dither
+*.log
+*.plist
+.install-manifest
+*.dSYM/
+*.bundle
+*.zip
