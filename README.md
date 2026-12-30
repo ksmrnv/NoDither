@@ -1,8 +1,22 @@
+<img align="right" width="92" src="./NoDither.png" alt="NoDither icon">
+
 # NoDither
 
-[По-русски — конспект диагностики и инструкция](NoDither.md)
+Keep temporal dithering off on external displays connected to an Apple silicon Mac. NoDither lives in your menu bar and checks the driver after wake, display changes and once a minute.
 
-NoDither keeps temporal dithering off on external displays connected to an Apple silicon Mac. It runs as a per-user macOS LaunchAgent, with no administrator privileges or third-party dependencies.
+**[Download NoDither 1.0.0 for Mac](https://github.com/ksmrnv/NoDither/releases/download/v1.0.0/NoDither-1.0.0-macOS-arm64.zip)** · [Release notes and checksum](https://github.com/ksmrnv/NoDither/releases/tag/v1.0.0) · [Инструкция на русском](NoDither.md)
+
+## Run the app
+
+**Apple silicon · macOS 13 Ventura or later · English and Russian**
+
+1. Unzip the download, move **NoDither.app** to **Applications** and double-click it. No compiler, Terminal or administrator password is needed to run the app.
+2. Click the **display icon** in the menu bar to see the last check. By default the app disables dithering on supported external outputs and keeps checking while open.
+3. Turn on **Open at login** if you want automatic startup. Turn off **Keep dithering off** to pause changes. Pausing or quitting does not restore the previous driver value.
+
+The build has an ad-hoc signature, without an Apple Developer ID or notarization. macOS may block the first launch. Verify the download against the checksum on the release page and follow [Apple’s guidance](https://support.apple.com/en-us/102445) only if you trust the source. Never ignore a malware or damage warning.
+
+If the older `local.nodither` agent is detected, the app opens in **read-only mode**. Your existing installation continues to manage the display. To remove the app, turn off **Open at login**, quit it and move it to the Trash. This leaves any separate CLI installation in place.
 
 ## Why this exists
 
@@ -10,7 +24,13 @@ A **Mac mini M4 and Dell S2722QC** connected via USB-C DisplayPort Alt Mode show
 
 NoDither changes a driver flag for **all supported external framebuffers**. It leaves the built-in panel, display mode, refresh rate and monitor controls alone. Check gradients for visible banding after the change. The driver properties are undocumented and may differ between systems or macOS releases.
 
-## Try it first
+## Build the menu bar app from source
+
+With Apple’s Command Line Tools installed, run `bash build-app.sh` from the project directory. It creates the application archive and SHA-256 file in `.build/`. The app and CLI share the same driver code.
+
+## Optional command-line version
+
+The rest of this guide covers the standalone CLI and its LaunchAgent. If you already use NoDither.app, skip this separate installation.
 
 On an Apple silicon Mac with Xcode Command Line Tools installed, open Terminal in this directory. Use `xcode-select --install` if you need the tools.
 
@@ -36,7 +56,7 @@ The status check reads the driver without writing. Multiple framebuffers can app
 
 For the first two commands, exit code 0 means all detected external flags are off. Code 1 means a flag was on at inspection or a write could not be verified. Code 2 means no matching external framebuffer was found or a property could not be read. Invalid arguments return 64.
 
-## Install at login
+### Install the CLI at login
 
 Run as your regular user after the one-shot test helps.
 
@@ -50,7 +70,7 @@ The script compiles locally and loads `~/Library/LaunchAgents/local.nodither.pli
 
 Existing installations are left untouched. **The original agent ignores command-line arguments.** Check it using the freshly built `.build/nodither --status`, never by launching the original executable again.
 
-## Uninstall
+### Uninstall the CLI
 
 ```sh
 bash ./uninstall.sh
@@ -66,7 +86,7 @@ It checks at startup, two seconds after display reconfiguration, three seconds a
 
 ## Verification
 
-The Git tag `original` preserves the deployed Swift source. The current version adds read-only inspection, one-shot operation, safer property handling and installation scripts. Its read-only output was checked against the IORegistry on macOS 27.0.1. The following tests exercise the decision to write and the installer without touching the actual display or loading a real LaunchAgent.
+The Git tag `original` preserves the deployed Swift source. The current version adds the menu bar app, read-only inspection, one-shot operation, verified writes and CLI installation scripts. Its read-only output was checked against the IORegistry on macOS 27.0.1. The following tests exercise the decision to write and the installer without touching the actual display or loading a real LaunchAgent.
 
 ```sh
 cat nodither.swift tests/main.swift | xcrun swift -D TESTING -
